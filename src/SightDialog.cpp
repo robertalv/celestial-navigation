@@ -1,0 +1,471 @@
+/******************************************************************************
+ *
+ * Project:  OpenCPN
+ * Purpose:  Celestial Navigation Support
+ * Author:   Sean D'Epagnier
+ *
+ ***************************************************************************
+ *   Copyright (C) 2015 by Sean D'Epagnier                                 *
+ *                                                                         *
+ *   This program is free software; you can redistribute it and/or modify  *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation; either version 3 of the License, or     *
+ *   (at your option) any later version.                                   *
+ *                                                                         *
+ *   This program is distributed in the hope that it will be useful,       *
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
+ *   GNU General Public License for more details.                          *
+ *                                                                         *
+ *   You should have received a copy of the GNU General Public License     *
+ *   along with this program; if not, write to the                         *
+ *   Free Software Foundation, Inc.,                                       *
+ *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
+ ***************************************************************************
+ *
+ */
+
+#include <wx/wx.h>
+#include <wx/listimpl.cpp>  // toh, 2009.02.22
+#include "wx/notebook.h"
+#include "wx/datetime.h"
+#include "wx/colordlg.h"
+#include "wx/fileconf.h"
+
+#include "ocpn_plugin.h"
+
+#include "Sight.h"
+#include "SightDialog.h"
+#include "FindBodyDialog.h"
+#include "LunarResultsDialog.h"
+#include "celestial_navigation_pi.h"
+#include "geodesic.h"
+
+#ifdef __OCPN__ANDROID__
+#include <wx/qt/private/wxQtGesture.h>
+#endif
+
+SightDialog::SightDialog(wxWindow* parent, Sight& s, int clock_offset)
+    : SightDialogBase(parent),
+      m_Sight(s),
+      m_clock_offset(clock_offset),
+      m_breadytorecompute(false) {
+  m_cBody->Append(_T("Sun"));
+  m_cBody->Append(_T("Moon"));
+  m_cBody->Append(_T("Mercury"));
+  m_cBody->Append(_T("Venus"));
+  m_cBody->Append(_T("Mars"));
+  m_cBody->Append(_T("Jupiter"));
+  m_cBody->Append(_T("Saturn"));
+
+  m_cBody->Append(_T("Acamar"));
+  m_cBody->Append(_T("Achernar"));
+  m_cBody->Append(_T("Acrux"));
+  m_cBody->Append(_T("Adhara"));
+  m_cBody->Append(_T("Alioth"));
+  m_cBody->Append(_T("Alkaid"));
+  m_cBody->Append(_T("Aldebaran"));
+  m_cBody->Append(_T("Al Na'ir"));
+  m_cBody->Append(_T("Alnilam"));
+  m_cBody->Append(_T("Alphard"));
+  m_cBody->Append(_T("Alphecca"));
+  m_cBody->Append(_T("Alpheratz"));
+  m_cBody->Append(_T("Altair"));
+  m_cBody->Append(_T("Ankaa"));
+  m_cBody->Append(_T("Antares"));
+  m_cBody->Append(_T("Arcturus"));
+  m_cBody->Append(_T("Atria"));
+  m_cBody->Append(_T("Avior"));
+  m_cBody->Append(_T("Bellatrix"));
+  m_cBody->Append(_T("Betelgeuse"));
+  m_cBody->Append(_T("Canopus"));
+  m_cBody->Append(_T("Capella"));
+  m_cBody->Append(_T("Caph"));
+  m_cBody->Append(_T("Deneb"));
+  m_cBody->Append(_T("Denebola"));
+  m_cBody->Append(_T("Diphda"));
+  m_cBody->Append(_T("Dubhe"));
+  m_cBody->Append(_T("Eltanin"));
+  m_cBody->Append(_T("Elnath"));
+  m_cBody->Append(_T("Enif"));
+  m_cBody->Append(_T("Fomalhaut"));
+  m_cBody->Append(_T("Gacrux"));
+  m_cBody->Append(_T("Gienah"));
+  m_cBody->Append(_T("Hadar"));
+  m_cBody->Append(_T("Hamal"));
+  m_cBody->Append(_T("Kaus Australis"));
+  m_cBody->Append(_T("Kochab"));
+  m_cBody->Append(_T("Markab"));
+  m_cBody->Append(_T("Menkar"));
+  m_cBody->Append(_T("Menkent"));
+  m_cBody->Append(_T("Miaplacidus"));
+  m_cBody->Append(_T("Mirfak"));
+  m_cBody->Append(_T("Nunki"));
+  m_cBody->Append(_T("Peacock"));
+  m_cBody->Append(_T("Polaris"));
+  m_cBody->Append(_T("Pollux"));
+  m_cBody->Append(_T("Procyon"));
+  m_cBody->Append(_T("Rasalhague"));
+  m_cBody->Append(_T("Regulus"));
+  m_cBody->Append(_T("Rigel"));
+  m_cBody->Append(_T("Rigil"));
+  m_cBody->Append(_T("Sabik"));
+  m_cBody->Append(_T("Schedar"));
+  m_cBody->Append(_T("Segin"));
+  m_cBody->Append(_T("Shaula"));
+  m_cBody->Append(_T("Sirius"));
+  m_cBody->Append(_T("Spica"));
+  m_cBody->Append(_T("Suhail"));
+  m_cBody->Append(_T("Vega"));
+  m_cBody->Append(_T("Zubenelgenubi"));
+
+  m_cBody->SetSelection(0);
+
+  //    SetColorScheme((ColorScheme)0);
+
+  GetSizer()->SetSizeHints(this);
+
+  wxFileConfig* pConf = GetOCPNConfigObject();
+  pConf->SetPath(_T("/PlugIns/CelestialNavigation"));
+
+  wxPoint p = GetPosition();
+  pConf->Read(_T ( "SightsDialogX" ), &p.x, p.x);
+  pConf->Read(_T ( "SightsDialogY" ), &p.y, p.y);
+  SetPosition(p);
+
+  wxSize sz = GetSize();
+  int w, h;
+  pConf->Read(_T ( "SightsDialogWidth" ), &w, -1);
+  pConf->Read(_T ( "SightsDialogHeight" ), &h, -1);
+  if (w == -1 || h == -1) {
+#ifdef __OCPN__ANDROID__
+    // for some reason Android gets the height wrong...
+    sz.y += 30;
+#endif
+  } else {
+    sz.x = w;
+    sz.y = h;
+  }
+  SetSize(sz);
+
+  m_cType->SetSelection(m_Sight.m_Type);
+
+  m_cbMagneticAzimuth->Enable(m_cType->GetSelection() == AZIMUTH);
+  m_cLimb->Enable(m_cType->GetSelection() == ALTITUDE);
+
+  int index = m_cBody->FindString(m_Sight.m_Body);
+  if (index != wxNOT_FOUND) m_cBody->SetSelection(index);
+
+  m_cLimb->SetSelection((int)m_Sight.m_BodyLimb);
+  m_Calendar->SetDate(m_Sight.m_DateTime);
+
+  m_sHours->SetValue(m_Sight.m_DateTime.Format(_T("%H")));
+  m_sMinutes->SetValue(m_Sight.m_DateTime.Format(_T("%M")));
+  m_sSeconds->SetValue(m_Sight.m_DateTime.Format(_T("%S")));
+
+  m_sCertaintySeconds->SetValue(m_Sight.m_TimeCertainty);
+
+  m_sTransparency->SetValue(m_Sight.m_Colour.Alpha());
+  m_tEyeHeight->SetValue(wxString::Format(_T("%.2f"), m_Sight.m_EyeHeight));
+  m_tTemperature->SetValue(wxString::Format(_T("%.1f"), m_Sight.m_Temperature));
+  m_tPressure->SetValue(wxString::Format(_T("%.2f"), m_Sight.m_Pressure));
+  m_tIndexError->SetValue(wxString::Format(_T("%.5f"), m_Sight.m_IndexError));
+  m_cbDipShort->SetValue(m_Sight.m_DipShort);
+  m_tDipShortDistance->SetValue(
+      wxString::Format(_T("%.4f"), m_Sight.m_DipShortDistance));
+  m_cbArtificialHorizon->SetValue(m_Sight.m_ArtificialHorizon);
+
+  m_tShiftNm->SetValue(wxString::Format(_T("%.2f"), m_Sight.m_ShiftNm));
+  m_tShiftBearing->SetValue(
+      wxString::Format(_T("%.2f"), m_Sight.m_ShiftBearing));
+  m_cbMagneticShiftBearing->SetValue(m_Sight.m_bMagneticShiftBearing);
+
+  m_tMeasurement->SetValue(toSDMM_PlugIn(0, m_Sight.m_Measurement, true));
+  m_tMeasurementCertainty->SetValue(
+      wxString::Format(_T("%.2f"), m_Sight.m_MeasurementCertainty));
+  m_cbMagneticAzimuth->SetValue(m_Sight.m_bMagneticNorth);
+  m_ColourPicker->SetColour(wxColour(m_Sight.m_Colour.Red(),
+                                     m_Sight.m_Colour.Green(),
+                                     m_Sight.m_Colour.Blue()));
+
+  m_tLunarMoonAltitude->SetValue(
+      toSDMM_PlugIn(0, m_Sight.m_LunarMoonAltitude, true));
+  m_cLunarMoonLimb->SetSelection((int)m_Sight.m_LunarMoonLimb);
+  m_tLunarBodyAltitude->SetValue(
+      toSDMM_PlugIn(0, m_Sight.m_LunarBodyAltitude, true));
+  m_cLunarMoonLimb->SetSelection((int)m_Sight.m_LunarMoonLimb);
+  m_cLunarBodyLimb->SetSelection((int)m_Sight.m_LunarBodyLimb);
+
+  int x, y;
+  GetTextExtent(_T("000° 00.0000'"), &x, &y);
+  m_tMeasurement->SetSizeHints(x + 20, -1);
+  m_tLunarMoonAltitude->SetSizeHints(x + 20, -1);
+  m_tLunarBodyAltitude->SetSizeHints(x + 20, -1);
+
+#ifdef __OCPN__ANDROID__
+  GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
+  GetHandle()->grabGesture(Qt::PanGesture);
+  Connect(wxEVT_QT_PANGESTURE,
+          (wxObjectEventFunction)(wxEventFunction)&SightDialog::OnEvtPanGesture,
+          NULL, this);
+#endif
+
+  m_breadytorecompute = true;
+  Recompute();
+}
+
+#ifdef __OCPN__ANDROID__
+void SightDialog::OnEvtPanGesture(wxQT_PanGestureEvent& event) {
+  int x = event.GetOffset().x;
+  int y = event.GetOffset().y;
+
+  int dx = x - m_lastPanX;
+  int dy = y - m_lastPanY;
+
+  if (event.GetState() == GestureUpdated) {
+    wxPoint p = GetPosition();
+    wxSize s = GetSize();
+    p.x = wxMax(0, p.x + dx);
+    p.y = wxMax(0, p.y + dy);
+    p.x = wxMin(p.x, ::wxGetDisplaySize().x - s.x);
+    p.y = wxMin(p.y, ::wxGetDisplaySize().y - s.y);
+    SetPosition(p);
+  }
+  m_lastPanX = x;
+  m_lastPanY = y;
+}
+#endif
+
+SightDialog::~SightDialog() {
+  wxFileConfig* pConf = GetOCPNConfigObject();
+  pConf->SetPath(_T("/PlugIns/CelestialNavigation"));
+
+  wxPoint p = GetPosition();
+  pConf->Write(_T ( "SightsDialogX" ), p.x);
+  pConf->Write(_T ( "SightsDialogY" ), p.y);
+
+  wxSize s = GetSize();
+  pConf->Write(_T ( "SightsDialogWidth" ), s.x);
+  pConf->Write(_T ( "SightsDialogHeight" ), s.y);
+}
+
+#if 0
+void SightDialog::SetColorScheme(ColorScheme cs)
+{
+      SetBackgroundColour(GetGlobalColor(_T("DILG1")));
+
+      wxColour back_color = GetGlobalColor(_T("DILG2"));
+      wxColour text_color = GetGlobalColor(_T("DILG3"));
+
+      m_CancelButton->SetBackgroundColour(back_color);
+      m_CancelButton->SetForegroundColour(text_color);
+
+      m_OKButton->SetBackgroundColour(back_color);
+      m_OKButton->SetForegroundColour(text_color);
+}
+#endif
+
+void SightDialog::OnFindBody(wxCommandEvent& event) {
+  if (m_Sight.m_Type == Sight::LUNAR) {
+    LunarResultsDialog lunarresults_dialog(this, m_Sight);
+    lunarresults_dialog.ShowModal();
+  } else {
+    FindBodyDialog findbody_dialog(this, m_Sight);
+    findbody_dialog.ShowModal();
+    if (findbody_dialog.GetReturnCode() == wxID_OK) {
+      m_tMeasurement->SetValue(findbody_dialog.m_tEstimatedHs->GetValue());
+    }
+  }
+}
+
+void SightDialog::OnFindLunarMoon(wxCommandEvent& event) {
+  Sight lunarSight = m_Sight;
+  lunarSight.m_Body = _T("Moon");
+  lunarSight.m_Type = Sight::ALTITUDE;
+  lunarSight.m_BodyLimb = m_Sight.m_LunarMoonLimb;
+  lunarSight.m_Measurement = m_Sight.m_LunarMoonAltitude;
+  lunarSight.Recompute(m_clock_offset);
+  FindBodyDialog findbody_dialog(this, lunarSight);
+  findbody_dialog.ShowModal();
+  if (findbody_dialog.GetReturnCode() == wxID_OK) {
+    m_tLunarMoonAltitude->SetValue(findbody_dialog.m_tEstimatedHs->GetValue());
+  }
+  m_Sight.m_DRLat = lunarSight.m_DRLat;
+  m_Sight.m_DRLon = lunarSight.m_DRLon;
+  m_Sight.m_DRBoatPosition = lunarSight.m_DRBoatPosition;
+  m_Sight.m_DRMagneticAzimuth = lunarSight.m_DRMagneticAzimuth;
+}
+
+void SightDialog::OnFindLunarBody(wxCommandEvent& event) {
+  Sight lunarSight = m_Sight;
+  lunarSight.m_Type = Sight::ALTITUDE;
+  lunarSight.m_BodyLimb = m_Sight.m_LunarBodyLimb;
+  lunarSight.m_Measurement = m_Sight.m_LunarBodyAltitude;
+  lunarSight.Recompute(m_clock_offset);
+  FindBodyDialog findbody_dialog(this, lunarSight);
+  findbody_dialog.ShowModal();
+  if (findbody_dialog.GetReturnCode() == wxID_OK) {
+    m_tLunarBodyAltitude->SetValue(findbody_dialog.m_tEstimatedHs->GetValue());
+  }
+  m_Sight.m_DRLat = lunarSight.m_DRLat;
+  m_Sight.m_DRLon = lunarSight.m_DRLon;
+  m_Sight.m_DRBoatPosition = lunarSight.m_DRBoatPosition;
+  m_Sight.m_DRMagneticAzimuth = lunarSight.m_DRMagneticAzimuth;
+}
+
+wxDateTime SightDialog::DateTime() {
+  wxDateTime datetime = m_Calendar->GetDate();
+
+  double hours, minutes, seconds;
+  hours = m_sHours->GetValue();
+  minutes = m_sMinutes->GetValue();
+  seconds = m_sSeconds->GetValue();
+
+  double i;
+  datetime.SetHour(hours);
+  datetime.SetMinute(minutes);
+  datetime.SetSecond(seconds);
+  datetime.SetMillisecond(1000 * modf(seconds, &i));
+
+  return datetime;
+}
+
+void SightDialog::OnSetDefaults(wxCommandEvent& event) {
+  wxFileConfig* pConf = GetOCPNConfigObject();
+  pConf->SetPath(_T("/PlugIns/CelestialNavigation"));
+
+  double value;
+  m_tEyeHeight->GetValue().ToDouble(&value);
+  pConf->Write(_T("DefaultEyeHeight"), value);
+  m_tTemperature->GetValue().ToDouble(&value);
+  pConf->Write(_T("DefaultTemperature"), value);
+  m_tPressure->GetValue().ToDouble(&value);
+  pConf->Write(_T("DefaultPressure"), value);
+  m_tIndexError->GetValue().ToDouble(&value);
+  pConf->Write(_T("DefaultIndexError"), value);
+  pConf->Write(_T("DefaultDIPShort"), m_cbDipShort->GetValue());
+  m_tDipShortDistance->GetValue().ToDouble(&value);
+  pConf->Write(_T("DefaultDIPShortDistance"), value);
+  pConf->Write(_T("DefaultArtificialHorizon"),
+               m_cbArtificialHorizon->GetValue());
+}
+
+void SightDialog::RecomputeDMM() {
+  m_Sight.m_Measurement = fromDMM_Plugin(m_tMeasurement->GetValue());
+  m_tMeasurement->SetValue(toSDMM_PlugIn(0, m_Sight.m_Measurement, true));
+  m_Sight.m_LunarMoonAltitude =
+      fromDMM_Plugin(m_tLunarMoonAltitude->GetValue());
+  m_tLunarMoonAltitude->SetValue(
+      toSDMM_PlugIn(0, m_Sight.m_LunarMoonAltitude, true));
+  m_Sight.m_LunarBodyAltitude =
+      fromDMM_Plugin(m_tLunarBodyAltitude->GetValue());
+  m_tLunarBodyAltitude->SetValue(
+      toSDMM_PlugIn(0, m_Sight.m_LunarBodyAltitude, true));
+}
+
+void SightDialog::Recompute() {
+  m_cbMagneticAzimuth->Enable(m_cType->GetSelection() == AZIMUTH);
+  m_cLimb->Enable(m_cType->GetSelection() != AZIMUTH);
+
+  m_fgSizerLunar->Show(m_cType->GetSelection() == LUNAR);
+  if (m_cType->GetSelection() == LUNAR) {
+    m_bFindBody->SetLabel(_T("Time"));
+    m_sbSizerSight->GetStaticBox()->SetLabel(_T("Lunar distance (LDOpc)"));
+    m_Sight.m_BodyLimb = (Sight::BodyLimb)m_cLimb->GetSelection();
+    m_cLimb->Clear();
+    m_cLimb->Append(_T("Near"));
+    m_cLimb->Append(_T("Far"));
+    m_cLimb->SetSelection((int)m_Sight.m_BodyLimb);
+  } else {
+    m_bFindBody->SetLabel(_T("Find"));
+    m_sbSizerSight->GetStaticBox()->SetLabel(_T("Sight measurement (Hs)"));
+    m_Sight.m_BodyLimb = (Sight::BodyLimb)m_cLimb->GetSelection();
+    m_cLimb->Clear();
+    m_cLimb->Append(_T("Lower"));
+    m_cLimb->Append(_T("Center"));
+    m_cLimb->Append(_T("Upper"));
+    m_cLimb->SetSelection((int)m_Sight.m_BodyLimb);
+  }
+  m_fgPanelSizer->Layout();
+
+  if (!m_breadytorecompute) return;
+
+  m_Sight.m_Type = (Sight::Type)m_cType->GetSelection();
+  m_Sight.m_Body = m_cBody->GetStringSelection();
+  m_Sight.m_BodyLimb = (Sight::BodyLimb)m_cLimb->GetSelection();
+
+  if (!m_Sight.m_Body.Cmp(_T("Moon")) && m_cType->GetSelection() == LUNAR) {
+    wxMessageDialog w(
+        m_parent,
+        _("Lunar shot will be invalid taking distance from moon to itself"),
+        _("Warning"), wxOK | wxICON_WARNING);
+    w.ShowModal();
+  }
+
+  m_Sight.m_DateTime = DateTime();
+  m_Sight.m_TimeCertainty = m_sCertaintySeconds->GetValue();
+  if (m_Sight.m_Type == Sight::LUNAR && m_Sight.m_TimeCertainty == 0) {
+    m_Sight.m_TimeCertainty = 10800;
+    m_sCertaintySeconds->SetValue(m_Sight.m_TimeCertainty);
+  }
+
+  m_Sight.m_Measurement = fromDMM_Plugin(m_tMeasurement->GetValue());
+
+  double measurementcertainty;
+  m_tMeasurementCertainty->GetValue().ToDouble(&measurementcertainty);
+  m_Sight.m_MeasurementCertainty = measurementcertainty;
+
+  m_Sight.m_LunarMoonAltitude =
+      fromDMM_Plugin(m_tLunarMoonAltitude->GetValue());
+  m_Sight.m_LunarMoonLimb = (Sight::BodyLimb)m_cLunarMoonLimb->GetSelection();
+  m_Sight.m_LunarBodyAltitude =
+      fromDMM_Plugin(m_tLunarBodyAltitude->GetValue());
+  m_Sight.m_LunarBodyLimb = (Sight::BodyLimb)m_cLunarBodyLimb->GetSelection();
+
+  m_tEyeHeight->GetValue().ToDouble(&m_Sight.m_EyeHeight);
+  m_tTemperature->GetValue().ToDouble(&m_Sight.m_Temperature);
+  m_tPressure->GetValue().ToDouble(&m_Sight.m_Pressure);
+  m_tIndexError->GetValue().ToDouble(&m_Sight.m_IndexError);
+  m_Sight.m_DipShort = m_cbDipShort->GetValue();
+  m_tDipShortDistance->GetValue().ToDouble(&m_Sight.m_DipShortDistance);
+  m_Sight.m_ArtificialHorizon = m_cbArtificialHorizon->GetValue();
+
+  wxColour fc = m_ColourPicker->GetColour(), c = wxColour(m_Sight.m_ColourName);
+  if (c.Red() != fc.Red() || c.Green() != fc.Green() || c.Blue() != fc.Blue())
+    m_Sight.m_ColourName = fc.GetAsString();
+
+  m_Sight.m_Colour =
+      wxColour(fc.Red(), fc.Green(), fc.Blue(), m_sTransparency->GetValue());
+
+  m_Sight.m_bMagneticNorth = m_cbMagneticAzimuth->GetValue();
+
+  double shiftnm, shiftbearing;
+  m_tShiftNm->GetValue().ToDouble(&shiftnm);
+  m_Sight.m_ShiftNm = shiftnm;
+  m_tShiftBearing->GetValue().ToDouble(&shiftbearing);
+  m_Sight.m_ShiftBearing = shiftbearing;
+  m_Sight.m_bMagneticShiftBearing = m_cbMagneticShiftBearing->GetValue();
+
+  m_Sight.Recompute(m_clock_offset);
+  m_tCalculations->SetValue(m_Sight.m_CalcStr);
+
+  Refresh();
+}
+
+double SightDialog::BodyAltitude(wxString body) {
+  Sight lunar(Sight::ALTITUDE, body, Sight::CENTER, wxDateTime::Now(), 0, 0, 0);
+  double lat1, lat2, lon1, lon2;
+  celestial_navigation_pi_BoatPos(lat1, lon1);
+  lunar.BodyLocation(lunar.m_DateTime, &lat2, &lon2, 0, 0, 0);
+  double bearing, dist;
+  ll_gc_ll_reverse(lat1, lon1, lat2, lon2, &bearing, &dist);
+  return 90 - dist / 60;
+}
+
+void SightDialog::OnShowDefinitions(wxCommandEvent& event) {
+  wxString infolocation = celestial_navigation_pi_DataDir() + _T("/data/") +
+                          _T("Celestial_Navigation_Definitions.html");
+  infolocation.Prepend(_T("file://"));
+  infolocation.Replace(_T(" "), _T("%20"));
+  wxLaunchDefaultBrowser(infolocation);
+}
