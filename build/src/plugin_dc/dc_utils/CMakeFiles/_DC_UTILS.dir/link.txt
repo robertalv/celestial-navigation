@@ -1,0 +1,2 @@
+/usr/bin/ar qc lib_DC_UTILS.a CMakeFiles/_DC_UTILS.dir/src/pi_shaders.cpp.o CMakeFiles/_DC_UTILS.dir/src/pidc.cpp.o CMakeFiles/_DC_UTILS.dir/src/qtstylesheet.cpp.o CMakeFiles/_DC_UTILS.dir/src/TexFont.cpp.o
+/usr/bin/ranlib lib_DC_UTILS.a

@@ -1,0 +1,14 @@
+{
+	"InstallScripts" : 
+	[
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/opencpn-libs/api-18/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/opencpn-libs/tinyxml/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/opencpn-libs/jsoncpp/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/opencpn-libs/wxJSON/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/src/plugin_dc/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/src/plugin_dc/dc_utils/cmake_install.cmake",
+		"/Users/robertalvarez/Desktop/projects/kylie/celestial_navigation_pi/build/opencpn-libs/bzip2/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

@@ -1,5 +1,4 @@
 cmake-build*
-build/
 .directory
 .DS_Store
 po/POTFILES.in.test

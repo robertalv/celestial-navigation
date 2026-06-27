@@ -1,0 +1,2 @@
+/usr/bin/ar qc libWXJSON.a CMakeFiles/WXJSON.dir/src/jsonreader.cpp.o CMakeFiles/WXJSON.dir/src/jsonval.cpp.o CMakeFiles/WXJSON.dir/src/jsonwriter.cpp.o
+/usr/bin/ranlib libWXJSON.a

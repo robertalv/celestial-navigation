@@ -1,0 +1,2 @@
+/usr/bin/ar qc libJSONCPP_LIB.a CMakeFiles/JSONCPP_LIB.dir/src/lib_json/json_reader.cpp.o CMakeFiles/JSONCPP_LIB.dir/src/lib_json/json_value.cpp.o CMakeFiles/JSONCPP_LIB.dir/src/lib_json/json_writer.cpp.o
+/usr/bin/ranlib libJSONCPP_LIB.a

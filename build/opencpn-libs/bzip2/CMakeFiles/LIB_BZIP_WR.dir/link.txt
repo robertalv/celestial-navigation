@@ -1,0 +1,2 @@
+/usr/bin/ar qc libLIB_BZIP_WR.a CMakeFiles/LIB_BZIP_WR.dir/src/bzlib.c.o CMakeFiles/LIB_BZIP_WR.dir/src/blocksort.c.o CMakeFiles/LIB_BZIP_WR.dir/src/compress.c.o CMakeFiles/LIB_BZIP_WR.dir/src/crctable.c.o CMakeFiles/LIB_BZIP_WR.dir/src/decompress.c.o CMakeFiles/LIB_BZIP_WR.dir/src/huffman.c.o CMakeFiles/LIB_BZIP_WR.dir/src/randtable.c.o
+/usr/bin/ranlib libLIB_BZIP_WR.a
